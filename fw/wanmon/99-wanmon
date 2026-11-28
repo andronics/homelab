@@ -1,0 +1,24 @@
+#!/bin/sh
+# OPNsense start hook: runs the wanmon collector under daemon(8), which restarts it if it exits.
+# Install as /usr/local/etc/rc.syshook.d/start/99-wanmon (mode 755). Returns at once.
+
+SCRIPT=/usr/local/libexec/wanmon/wanmon.py
+PYTHON=/usr/local/bin/python3
+SUPERVISOR_PID=/var/run/wanmon-supervisor.pid
+CHILD_PID=/var/run/wanmon.pid
+LOG=/var/log/wanmon.log
+
+# -L: only a locked pid file counts, so a file left behind by a crash or reboot is ignored
+if [ -f "$SUPERVISOR_PID" ] && /bin/pgrep -q -L -F "$SUPERVISOR_PID" 2>/dev/null; then
+    echo "wanmon: already running"
+    exit 0
+fi
+
+if [ ! -f "$SCRIPT" ]; then
+    echo "wanmon: $SCRIPT is missing, not started"
+    exit 1
+fi
+
+# daemon(8) holds the pid files locked, so a second copy is refused even if two hooks race
+exec /usr/sbin/daemon -f -R 5 -P "$SUPERVISOR_PID" -p "$CHILD_PID" -o "$LOG" -M 600 -t wanmon \
+    "$PYTHON" "$SCRIPT"

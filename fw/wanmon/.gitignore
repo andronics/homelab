@@ -1,0 +1,5 @@
+# data files hold home addresses and this repository is public: never commit one
+*.jsonl
+*.jsonl.gz
+*.jsonl.gz.tmp
+__pycache__/
